@@ -35,6 +35,13 @@ namespace winrt::TerminalApp::implementation
         _tabActions = winrt::single_threaded_vector<winrt::TerminalApp::FilteredCommand>();
         _mruTabActions = winrt::single_threaded_vector<winrt::TerminalApp::FilteredCommand>();
 
+        // 初始化上下文感知模块和命令片段管理器
+        _contextAwareness = std::make_unique<ContextAwareness>();
+        _snippetManager = std::make_unique<CommandSnippetManager>();
+        
+        // 加载命令片段
+        _loadSnippets();
+
         _switchToMode(CommandPaletteMode::ActionMode);
 
         // Whatever is hosting us will enable us by setting our visibility to
@@ -942,6 +949,7 @@ namespace winrt::TerminalApp::implementation
         if (_currentMode == CommandPaletteMode::CommandlineMode)
         {
             _evaluatePrefix();
+            _updateSnippetSuggestions();
         }
 
         // We're setting _lastFilterTextWasEmpty here, because if the user tries
@@ -1480,5 +1488,67 @@ namespace winrt::TerminalApp::implementation
         }
 
         ApplicationState::SharedInstance().RecentCommands(single_threaded_vector(std::move(newRecentCommands)));
+    }
+
+    // 加载命令片段
+    void CommandPalette::_loadSnippets()
+    {
+        // 加载内置片段
+        _snippetManager->LoadBuiltinSnippets();
+        
+        // 加载用户自定义片段
+        _snippetManager->LoadSnippetsFromFile(L"snippets.json");
+    }
+
+    // 更新片段建议
+    void CommandPalette::_updateSnippetSuggestions()
+    {
+        if (_currentMode != CommandPaletteMode::CommandlineMode || !_contextAwareness || !_snippetManager)
+        {
+            return;
+        }
+        
+        // 获取当前上下文
+        const auto context = _contextAwareness->GetCurrentContext();
+        
+        // 获取用户输入
+        const auto inputText = _getTrimmedInput();
+        
+        // 根据上下文和输入推荐片段
+        const auto suggestedSnippets = _snippetManager->SuggestSnippets(context, inputText);
+        
+        // 清除之前的片段建议
+        if (_showingSnippets)
+        {
+            _filteredActions.Clear();
+            _showingSnippets = false;
+        }
+        
+        // 添加新的片段建议
+        if (!suggestedSnippets.empty())
+        {
+            for (const auto& snippet : suggestedSnippets)
+            {
+                auto snippetPaletteItem = winrt::make<CommandLinePaletteItem>(snippet.Command);
+                auto filteredCommand = winrt::make<FilteredCommand>(snippetPaletteItem);
+                _filteredActions.Append(filteredCommand);
+            }
+            _showingSnippets = true;
+        }
+    }
+
+    // 插入片段到命令行
+    void CommandPalette::_insertSnippet(const CommandSnippet& snippet)
+    {
+        if (_currentMode != CommandPaletteMode::CommandlineMode)
+        {
+            return;
+        }
+        
+        // 将片段插入到命令行
+        _searchBox().Text(snippet.Command);
+        
+        // 关闭命令面板
+        _close();
     }
 }

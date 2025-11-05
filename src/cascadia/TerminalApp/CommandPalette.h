@@ -6,6 +6,8 @@
 #include "FilteredCommand.h"
 #include "CommandPalette.g.h"
 #include "AppCommandlineArgs.h"
+#include "ContextAwareness.h"
+#include "CommandSnippetManager.h"
 
 #include <til/hash.h>
 
@@ -160,6 +162,15 @@ namespace winrt::TerminalApp::implementation
         winrt::TerminalApp::PaletteItemTemplateSelector _itemTemplateSelector{ nullptr };
         std::unordered_map<Windows::UI::Xaml::DataTemplate, std::unordered_set<Windows::UI::Xaml::Controls::Primitives::SelectorItem, winrt_object_hash>, winrt_object_hash> _listViewItemsCache;
         Windows::UI::Xaml::DataTemplate _listItemTemplate;
+        
+        // 智能命令片段相关
+        std::unique_ptr<ContextAwareness> _contextAwareness;
+        std::unique_ptr<CommandSnippetManager> _snippetManager;
+        bool _showingSnippets{ false };
+        
+        void _loadSnippets();
+        void _updateSnippetSuggestions();
+        void _insertSnippet(const CommandSnippet& snippet);
 
         friend class TerminalAppLocalTests::TabTests;
     };
