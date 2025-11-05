@@ -1,0 +1,333 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
+
+namespace Microsoft.Terminal.Collaboration
+{
+    /// <summary>
+    /// 协作会话的权限级别
+    /// </summary>
+    enum class CollaborationPermissionLevel
+    {
+        /// <summary>
+        /// 只读权限，只能查看会话内容
+        /// </summary>
+        ReadOnly,
+        /// <summary>
+        /// 建议权限，可以提出命令建议但不能执行
+        /// </summary>
+        SuggestOnly,
+        /// <summary>
+        /// 有限执行权限，只能执行特定命令
+        /// </summary>
+        LimitedExecution,
+        /// <summary>
+        /// 完全控制权限，可以执行所有命令
+        /// </summary>
+        FullControl
+    };
+
+    /// <summary>
+    /// 协作会话中的用户信息
+    /// </summary>
+    [default_interface]
+    runtimeclass CollaborationUser
+    {
+        CollaborationUser(String userId, String displayName, CollaborationPermissionLevel permissionLevel);
+        
+        /// <summary>
+        /// 用户唯一标识符
+        /// </summary>
+        String UserId { get; };
+        
+        /// <summary>
+        /// 用户显示名称
+        /// </summary>
+        String DisplayName { get; };
+        
+        /// <summary>
+        /// 用户权限级别
+        /// </summary>
+        CollaborationPermissionLevel PermissionLevel { get; set; };
+        
+        /// <summary>
+        /// 用户颜色标识
+        /// </summary>
+        Windows.UI.Color Color { get; set; };
+    };
+
+    /// <summary>
+    /// 协作会话中的操作类型
+    /// </summary>
+    enum class CollaborationActionType
+    {
+        /// <summary>
+        /// 命令输入操作
+        /// </summary>
+        CommandInput,
+        /// <summary>
+        /// 输出标注操作
+        /// </summary>
+        OutputAnnotation,
+        /// <summary>
+        /// 权限变更操作
+        /// </summary>
+        PermissionChange,
+        /// <summary>
+        /// 用户加入操作
+        /// </summary>
+        UserJoin,
+        /// <summary>
+        /// 用户离开操作
+        /// </summary>
+        UserLeave
+    };
+
+    /// <summary>
+    /// 协作会话中的操作记录
+    /// </summary>
+    [default_interface]
+    runtimeclass CollaborationActionRecord
+    {
+        CollaborationActionRecord(CollaborationActionType type, String userId, DateTime timestamp);
+        
+        /// <summary>
+        /// 操作类型
+        /// </summary>
+        CollaborationActionType Type { get; };
+        
+        /// <summary>
+        /// 执行操作的用户ID
+        /// </summary>
+        String UserId { get; };
+        
+        /// <summary>
+        /// 操作时间戳
+        /// </summary>
+        DateTime Timestamp { get; };
+    };
+
+    /// <summary>
+    /// 命令输入操作记录
+    /// </summary>
+    [default_interface]
+    runtimeclass CommandInputActionRecord : CollaborationActionRecord
+    {
+        CommandInputActionRecord(String userId, DateTime timestamp, String commandText);
+        
+        /// <summary>
+        /// 输入的命令文本
+        /// </summary>
+        String CommandText { get; };
+    };
+
+    /// <summary>
+    /// 用户加入操作记录
+    /// </summary>
+    [default_interface]
+    runtimeclass UserJoinActionRecord : CollaborationActionRecord
+    {
+        UserJoinActionRecord(String userId, DateTime timestamp);
+    };
+    
+    /// <summary>
+    /// 用户离开操作记录
+    /// </summary>
+    [default_interface]
+    runtimeclass UserLeaveActionRecord : CollaborationActionRecord
+    {
+        UserLeaveActionRecord(String userId, DateTime timestamp);
+    };
+    
+    /// <summary>
+    /// 权限变更操作记录
+    /// </summary>
+    [default_interface]
+    runtimeclass PermissionChangeActionRecord : CollaborationActionRecord
+    {
+        PermissionChangeActionRecord(String userId, DateTime timestamp, CollaborationPermissionLevel oldPermission, CollaborationPermissionLevel newPermission);
+        
+        /// <summary>
+        /// 旧的权限级别
+        /// </summary>
+        CollaborationPermissionLevel OldPermission { get; };
+        
+        /// <summary>
+        /// 新的权限级别
+        /// </summary>
+        CollaborationPermissionLevel NewPermission { get; };
+    };
+    
+    /// <summary>
+    /// 输出标注操作记录
+    /// </summary>
+    [default_interface]
+    runtimeclass OutputAnnotationActionRecord : CollaborationActionRecord
+    {
+        OutputAnnotationActionRecord(String userId, DateTime timestamp, UInt64 outputLine, String annotationText, Windows.UI.Color color);
+        
+        /// <summary>
+        /// 标注对应的输出行号
+        /// </summary>
+        UInt64 OutputLine { get; };
+        
+        /// <summary>
+        /// 标注文本
+        /// </summary>
+        String AnnotationText { get; };
+        
+        /// <summary>
+        /// 标注颜色
+        /// </summary>
+        Windows.UI.Color Color { get; };
+    };
+
+    /// <summary>
+    /// 协作会话接口
+    /// </summary>
+    [default_interface]
+    runtimeclass CollaborationSession
+    {
+        /// <summary>
+        /// 会话唯一标识符
+        /// </summary>
+        String SessionId { get; };
+        
+        /// <summary>
+        /// 会话名称
+        /// </summary>
+        String SessionName { get; set; };
+        
+        /// <summary>
+        /// 会话创建者ID
+        /// </summary>
+        String CreatorId { get; };
+        
+        /// <summary>
+        /// 会话创建时间
+        /// </summary>
+        DateTime CreationTime { get; };
+        
+        /// <summary>
+        /// 会话中的用户列表
+        /// </summary>
+        Windows.Foundation.Collections.IVectorView<CollaborationUser> Users { get; };
+        
+        /// <summary>
+        /// 会话的操作历史记录
+        /// </summary>
+        Windows.Foundation.Collections.IVectorView<CollaborationActionRecord> ActionHistory { get; };
+        
+        /// <summary>
+        /// 邀请用户加入会话
+        /// </summary>
+        /// <param name="userId">用户ID</param>
+        /// <param name="permissionLevel">权限级别</param>
+        Windows.Foundation.IAsyncOperation<bool> InviteUserAsync(String userId, CollaborationPermissionLevel permissionLevel);
+        
+        /// <summary>
+        /// 移除会话中的用户
+        /// </summary>
+        /// <param name="userId">用户ID</param>
+        void RemoveUser(String userId);
+        
+        /// <summary>
+        /// 更新用户权限
+        /// </summary>
+        /// <param name="userId">用户ID</param>
+        /// <param name="permissionLevel">新的权限级别</param>
+        void UpdateUserPermission(String userId, CollaborationPermissionLevel permissionLevel);
+        
+        /// <summary>
+        /// 发送命令输入
+        /// </summary>
+        /// <param name="commandText">命令文本</param>
+        Windows.Foundation.IAsyncOperation<bool> SendCommandInputAsync(String commandText);
+        
+        /// <summary>
+        /// 添加输出标注
+        /// </summary>
+        /// <param name="outputLine">输出行号</param>
+        /// <param name="annotationText">标注文本</param>
+        /// <param name="color">标注颜色</param>
+        void AddOutputAnnotation(UInt64 outputLine, String annotationText, Windows.UI.Color color);
+        
+        /// <summary>
+        /// 销毁会话
+        /// </summary>
+        void Dispose();
+        
+        /// <summary>
+        /// 用户加入事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationSession, CollaborationUser> UserJoined;
+        
+        /// <summary>
+        /// 用户离开事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationSession, String> UserLeft;
+        
+        /// <summary>
+        /// 用户权限变更事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationSession, Windows.Foundation.Collections.IMapView<String, CollaborationPermissionLevel>> UserPermissionChanged;
+        
+        /// <summary>
+        /// 命令输入事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationSession, CommandInputActionRecord> CommandInputReceived;
+        
+        /// <summary>
+        /// 输出标注事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationSession, OutputAnnotationActionRecord> OutputAnnotationAdded;
+    };
+
+    /// <summary>
+    /// 协作管理器接口
+    /// </summary>
+    [default_interface]
+    runtimeclass CollaborationManager
+    {
+        /// <summary>
+        /// 创建新的协作会话
+        /// </summary>
+        /// <param name="sessionName">会话名称</param>
+        Windows.Foundation.IAsyncOperation<CollaborationSession> CreateSessionAsync(String sessionName);
+        
+        /// <summary>
+        /// 加入现有协作会话
+        /// </summary>
+        /// <param name="sessionId">会话ID</param>
+        Windows.Foundation.IAsyncOperation<CollaborationSession> JoinSessionAsync(String sessionId);
+        
+        /// <summary>
+        /// 离开当前协作会话
+        /// </summary>
+        void LeaveCurrentSession();
+        
+        /// <summary>
+        /// 获取当前用户信息
+        /// </summary>
+        CollaborationUser CurrentUser { get; };
+        
+        /// <summary>
+        /// 获取当前加入的会话
+        /// </summary>
+        CollaborationSession CurrentSession { get; };
+        
+        /// <summary>
+        /// 会话创建事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationManager, CollaborationSession> SessionCreated;
+        
+        /// <summary>
+        /// 会话加入事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationManager, CollaborationSession> SessionJoined;
+        
+        /// <summary>
+        /// 会话离开事件
+        /// </summary>
+        event Windows.Foundation.TypedEventHandler<CollaborationManager, String> SessionLeft;
+    };
+}
