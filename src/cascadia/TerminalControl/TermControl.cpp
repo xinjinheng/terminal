@@ -746,12 +746,24 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     void TermControl::_Search(const winrt::hstring& text,
                               const bool goForward,
                               const bool caseSensitive,
-                              const bool regularExpression)
+                              const bool regularExpression,
+                              const bool searchAllTabs)
     {
         if (_searchBox && _searchBox->IsOpen())
         {
-            const auto request = SearchRequest{ text, goForward, caseSensitive, regularExpression, false, _searchScrollOffset };
-            _handleSearchResults(_core.Search(request));
+            if (searchAllTabs)
+            {
+                // Notify TerminalPage to perform search on all tabs
+                if (auto page = _parentTerminalPage.get())
+                {
+                    page->SearchAllTabs(text, goForward, caseSensitive, regularExpression);
+                }
+            }
+            else
+            {
+                const auto request = SearchRequest{ text, goForward, caseSensitive, regularExpression, false, _searchScrollOffset };
+                _handleSearchResults(_core.Search(request));
+            }
         }
     }
 
@@ -761,20 +773,33 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     // - text: the text to search
     // - goForward: indicates whether the search should be performed forward (if set to true) or backward
     // - caseSensitive: boolean that represents if the current search is case-sensitive
+    // - searchAllTabs: whether to search all tabs or just the current tab
     // Return Value:
     // - <none>
     void TermControl::_SearchChanged(const winrt::hstring& text,
                                      const bool goForward,
                                      const bool caseSensitive,
-                                     const bool regularExpression)
+                                     const bool regularExpression,
+                                     const bool searchAllTabs)
     {
         if (_searchBox && _searchBox->IsOpen())
         {
-            // We only want to update the search results based on the new text. Set
-            // `resetOnly` to true so we don't accidentally update the current match index.
-            const auto request = SearchRequest{ text, goForward, caseSensitive, regularExpression, true, _searchScrollOffset };
-            const auto result = _core.Search(request);
-            _handleSearchResults(result);
+            if (searchAllTabs)
+            {
+                // Notify TerminalPage to update search on all tabs
+                if (auto page = _parentTerminalPage.get())
+                {
+                    page->SearchAllTabs(text, goForward, caseSensitive, regularExpression);
+                }
+            }
+            else
+            {
+                // We only want to update the search results based on the new text. Set
+                // `resetOnly` to true so we don't accidentally update the current match index.
+                const auto request = SearchRequest{ text, goForward, caseSensitive, regularExpression, true, _searchScrollOffset };
+                const auto result = _core.Search(request);
+                _handleSearchResults(result);
+            }
         }
     }
 

@@ -5680,3 +5680,28 @@ namespace winrt::TerminalApp::implementation
         return profileMenuItemFlyout;
     }
 }
+
+void TerminalPage::SearchAllTabs(const winrt::hstring& query, const bool goForward, const bool isCaseSensitive, const bool regularExpression)
+{
+    // 获取所有标签页
+    auto tabView = _TabView();
+    uint32_t tabCount = tabView.TabItems().Size();
+
+    // 遍历所有标签页并执行搜索
+    for (uint32_t i = 0; i < tabCount; ++i)
+    {
+        auto tabItem = tabView.TabItems().GetAt(i).as<winrt::Microsoft::UI::Xaml::Controls::TabViewItem>();
+        if (tabItem)
+        {
+            auto tabImpl = winrt::get_self<TerminalApp::implementation::Tab>(tabItem);
+            if (tabImpl)
+            {
+                auto termControl = tabImpl->ActiveTerminalControl();
+                if (termControl)
+                {
+                    termControl.SearchMatch(query, goForward, isCaseSensitive, regularExpression);
+                }
+            }
+        }
+    }
+}
