@@ -262,11 +262,11 @@ namespace winrt::Microsoft::Terminal::Control::implementation
             const auto state = CoreWindow::GetForCurrentThread().GetKeyState(winrt::Windows::System::VirtualKey::Shift);
             if (WI_IsFlagSet(state, CoreVirtualKeyStates::Down))
             {
-                Search.raise(Text(), !GoForward(), CaseSensitive(), RegularExpression());
+                Search.raise(Text(), !GoForward(), CaseSensitive(), RegularExpression(), SearchAllTabs());
             }
             else
             {
-                Search.raise(Text(), GoForward(), CaseSensitive(), RegularExpression());
+                Search.raise(Text(), GoForward(), CaseSensitive(), RegularExpression(), SearchAllTabs());
             }
             e.Handled(true);
         }
@@ -357,7 +357,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         }
 
         // kick off search
-        Search.raise(Text(), GoForward(), CaseSensitive(), RegularExpression());
+        Search.raise(Text(), GoForward(), CaseSensitive(), RegularExpression(), SearchAllTabs());
     }
 
     // Method Description:
@@ -378,7 +378,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         }
 
         // kick off search
-        Search.raise(Text(), GoForward(), CaseSensitive(), RegularExpression());
+        Search.raise(Text(), GoForward(), CaseSensitive(), RegularExpression(), SearchAllTabs());
     }
 
     // Method Description:
@@ -416,7 +416,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     // - <none>
     void SearchBoxControl::TextBoxTextChanged(winrt::Windows::Foundation::IInspectable const& /*sender*/, winrt::Windows::UI::Xaml::RoutedEventArgs const& /*e*/)
     {
-        SearchChanged.raise(Text(), GoForward(), CaseSensitive(), RegularExpression());
+        SearchChanged.raise(Text(), GoForward(), CaseSensitive(), RegularExpression(), SearchAllTabs());
     }
 
     // Method Description:
@@ -428,7 +428,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     // - <none>
     void SearchBoxControl::CaseSensitivityButtonClicked(winrt::Windows::Foundation::IInspectable const& /*sender*/, winrt::Windows::UI::Xaml::RoutedEventArgs const& /*e*/)
     {
-        SearchChanged.raise(Text(), GoForward(), CaseSensitive(), RegularExpression());
+        SearchChanged.raise(Text(), GoForward(), CaseSensitive(), RegularExpression(), SearchAllTabs());
     }
 
     void SearchBoxControl::RegexButtonClicked(winrt::Windows::Foundation::IInspectable const& /*sender*/, winrt::Windows::UI::Xaml::RoutedEventArgs const& /*e*/)
@@ -563,5 +563,31 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     void SearchBoxControl::ClearStatus()
     {
         StatusBox().Text(L"");
+    }
+
+    // Method Description:
+    // - Returns whether the search should be performed on all tabs or just the current tab.
+    // Return Value:
+    // - true if search should be performed on all tabs, false otherwise.
+    bool SearchBoxControl::SearchAllTabs()
+    {
+        return _searchAllTabs;
+    }
+
+    // Method Description:
+    // - Event handler for when the search scope button is clicked.
+    // This toggles between searching in the current tab and all tabs.
+    void SearchBoxControl::SearchScopeButtonClicked(const winrt::Windows::Foundation::IInspectable& /*sender*/, const winrt::Windows::UI::Xaml::RoutedEventArgs& /*e*/)
+    {
+        // Toggle the search scope
+        _searchAllTabs = !_searchAllTabs;
+
+        // Update the button's checked state
+        SearchScopeButton().IsChecked(_searchAllTabs);
+
+        // Raise the SearchChanged event to notify the terminal that the search parameters have changed
+        if (auto strongThis{ get_strong() }) {
+            strongThis->SearchChangedHandlers()(strongThis->get_weak(), strongThis->Text(), strongThis->GoForward(), strongThis->CaseSensitive(), strongThis->RegularExpression(), strongThis->SearchAllTabs());
+        }
     }
 }

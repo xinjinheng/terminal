@@ -3,7 +3,7 @@
 
 namespace Microsoft.Terminal.Control
 {
-    delegate void SearchHandler(String query, Boolean goForward, Boolean isCaseSensitive, Boolean regularExpression);
+    delegate void SearchHandler(String query, Boolean goForward, Boolean isCaseSensitive, Boolean regularExpression, Boolean searchAllTabs);
 
     [default_interface] runtimeclass SearchBoxControl : Windows.UI.Xaml.Controls.UserControl, Windows.UI.Xaml.Data.INotifyPropertyChanged
     {
@@ -18,5 +18,6 @@ namespace Microsoft.Terminal.Control
         event SearchHandler Search;
         event SearchHandler SearchChanged;
         event Windows.Foundation.TypedEventHandler<SearchBoxControl, Windows.UI.Xaml.RoutedEventArgs> Closed;
+        Boolean SearchAllTabs{ get; };
     }
 }
